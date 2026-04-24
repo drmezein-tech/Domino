@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دومينو</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0f;color:#ede9ff;font-family:Arial,sans-serif;padding:14px;min-height:100vh}
+input{background:#1c1c26;border:1px solid #2c2c3a;color:#ede9ff;font-size:15px;padding:9px 10px;border-radius:8px;outline:none;width:100%;margin-top:3px;font-family:Arial,sans-serif}
+button{cursor:pointer;font-family:Arial,sans-serif;border:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+var LIMIT=151;
+var mode=null; // 'teams' or 'solo'
+var players=[];
+var rounds=[];
+var selW=null;
+var wonData=null;
+
+function $(id){return document.getElementById(id);}
+
+function getTotals(){
+  var t=players.map(function(){return 0;});
+  rounds.forEach(function(r){t[r.w]+=r.pts;});
+  return t;
+}
+
+/* ── HOME ── */
+function renderHome(){
+  mode=null;players=[];rounds=[];selW=null;wonData=null;
+  $('app').innerHTML=
+    '<div style="text-align:center;padding:20px 0 18px">'
+    +'<div style="font-size:28px;color:#f5c842;font-weight:900">🀱 دومينو</div>'
+    +'<div style="font-size:12px;color:#7a7a9a;margin-top:4px">اختر نوع اللعبة</div>'
+    +'</div>'
+    +'<div style="max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:14px">'
+
+    // Teams card
+    +'<button onclick="renderSetup(\'teams\')" style="background:#13131a;border:2px solid #2c2c3a;border-radius:16px;padding:22px 18px;text-align:right;width:100%">'
+    +'<div style="display:flex;align-items:center;gap:12px">'
+    +'<div style="font-size:32px">👥</div>'
+    +'<div>'
+    +'<div style="font-size:16px;font-weight:900;color:#f5c842;margin-bottom:4px">فريقين</div>'
+    +'<div style="font-size:12px;color:#7a7a9a">٤ لاعبين — فريقان يتنافسان</div>'
+    +'</div></div></button>'
+
+    // Solo card
+    +'<button onclick="renderSetup(\'solo\')" style="background:#13131a;border:2px solid #2c2c3a;border-radius:16px;padding:22px 18px;text-align:right;width:100%">'
+    +'<div style="display:flex;align-items:center;gap:12px">'
+    +'<div style="font-size:32px">🧍🧍🧍</div>'
+    +'<div>'
+    +'<div style="font-size:16px;font-weight:900;color:#5b9cf6;margin-bottom:4px">٣ لاعبين</div>'
+    +'<div style="font-size:12px;color:#7a7a9a">كل لاعب يلعب لحساب نفسه</div>'
+    +'</div></div></button>'
+    +'</div>';
+}
+
+/* ── SETUP ── */
+function renderSetup(m){
+  mode=m;
+  var isTeams=m==='teams';
+  var colors=['#f5c842','#5b9cf6','#e05b5b'];
+  var fields=isTeams
+    ?[['#f5c842','الفريق الأول','t1p1','أحمد','t1p2','علي'],['#5b9cf6','الفريق الثاني','t2p1','محمد','t2p2','كريم']]
+    :null;
+
+  var html='<div style="text-align:center;padding:16px 0 14px">'
+    +'<div style="font-size:28px;color:#f5c842;font-weight:900">🀱 دومينو</div>'
+    +'<div style="font-size:12px;color:#7a7a9a;margin-top:4px">'+(isTeams?'فريقين — ٤ لاعبين':'٣ لاعبين منفصلين')+'</div>'
+    +'</div>'
+    +'<div style="background:#13131a;border:1px solid #2c2c3a;border-radius:16px;padding:18px;max-width:420px;margin:0 auto">'
+    +'<div style="font-size:12px;color:#7a7a9a;font-weight:700;margin-bottom:14px;text-transform:uppercase;letter-spacing:1px">أدخل الأسماء</div>';
+
+  if(isTeams){
+    html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">';
+    fields.forEach(function(f){
+      html+='<div style="background:#1c1c26;border:2px solid '+f[0]+'33;border-radius:12px;padding:12px">'
+        +'<div style="color:'+f[0]+';font-weight:900;font-size:13px;margin-bottom:10px">'+f[1]+'</div>'
+        +'<div style="font-size:12px;color:#7a7a9a">لاعب ١</div><input id="'+f[2]+'" value="'+f[3]+'">'
+        +'<div style="font-size:12px;color:#7a7a9a;margin-top:8px">لاعب ٢</div><input id="'+f[4]+'" value="'+f[5]+'">'
+        +'</div>';
+    });
+    html+='</div>';
+  } else {
+    var defNames=['أحمد','محمد','علي'];
+    html+='<div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">';
+    for(var i=0;i<3;i++){
+      html+='<div style="background:#1c1c26;border:2px solid '+colors[i]+'33;border-radius:12px;padding:12px;display:flex;align-items:center;gap:10px">'
+        +'<div style="width:10px;height:10px;border-radius:50%;background:'+colors[i]+';flex-shrink:0"></div>'
+        +'<input id="sp'+i+'" value="'+defNames[i]+'" style="margin-top:0">'
+        +'</div>';
+    }
+    html+='</div>';
+  }
+
+  html+='<div style="display:flex;gap:8px">'
+    +'<button onclick="renderHome()" style="background:#1c1c26;border:1px solid #2c2c3a;color:#7a7a9a;border-radius:12px;padding:13px 16px;font-size:14px">← رجوع</button>'
+    +'<button onclick="startGame()" style="flex:1;background:linear-gradient(135deg,#f5c842,#e0a800);color:#000;border-radius:12px;padding:13px;font-size:16px;font-weight:900">🎮 ابدأ</button>'
+    +'</div>'
+    +'</div>';
+
+  $('app').innerHTML=html;
+}
+
+/* ── START ── */
+function startGame(){
+  var colors=['#f5c842','#5b9cf6','#e05b5b'];
+  if(mode==='teams'){
+    players=[
+      {name:'الفريق الأول', sub:($('t1p1').value||'لاعب١')+' & '+($('t1p2').value||'لاعب٢'), color:'#f5c842'},
+      {name:'الفريق الثاني',sub:($('t2p1').value||'لاعب١')+' & '+($('t2p2').value||'لاعب٢'), color:'#5b9cf6'}
+    ];
+  } else {
+    players=[];
+    for(var i=0;i<3;i++){
+      var nm=$('sp'+i).value||('لاعب'+(i+1));
+      players.push({name:nm,sub:'',color:colors[i]});
+    }
+  }
+  rounds=[];selW=null;wonData=null;
+  renderGame();
+}
+
+/* ── GAME ── */
+function renderGame(){
+  var t=getTotals();
+  var lead=-1;
+  if(rounds.length>0){
+    var mx=Math.max.apply(null,t);
+    lead=t.indexOf(mx);
+  }
+
+  // Score cards
+  var cols=players.length===2?'1fr 1fr':'1fr 1fr 1fr';
+  var scoreCards=players.map(function(p,i){
+    var pct=Math.min(t[i]/LIMIT*100,100);
+    var isLead=lead===i;
+    return '<div style="border-radius:14px;padding:12px 8px;text-align:center;background:'+(i===0?'#1c1500':i===1?'#000e20':'#1a0010')+';border:2px solid '+(isLead?p.color:p.color+'33')+'">'
+      +'<div style="font-size:11px;font-weight:700;color:'+p.color+';margin-bottom:2px">'+p.name+'</div>'
+      +(p.sub?'<div style="font-size:10px;color:#7a7a9a;margin-bottom:5px;line-height:1.4">'+p.sub+'</div>':'<div style="margin-bottom:5px"></div>')
+      +'<div style="font-size:'+(players.length===3?'36':'44')+'px;font-weight:900;color:'+p.color+';line-height:1">'+t[i]+'</div>'
+      +(t[i]>=110?'<div style="font-size:9px;color:#e84040;font-weight:700;margin-top:2px">⚠️ قريب!</div>':'')
+      +'<div style="height:4px;background:#2c2c3a;border-radius:2px;margin-top:6px;overflow:hidden">'
+      +'<div style="height:100%;width:'+pct+'%;background:'+p.color+';border-radius:2px"></div>'
+      +'</div></div>';
+  }).join('');
+
+  // Table
+  var run=players.map(function(){return 0;});
+  var snaps=rounds.map(function(r){
+    run=run.map(function(v,i){return v+(i===r.w?r.pts:0);});
+    return {r:r,s:run.slice()};
+  });
+
+  var thCols='28px '+players.map(function(){return '1fr';}).join(' ')+' 64px';
+  var tableHead='<div style="display:grid;grid-template-columns:'+thCols+';background:#1c1c26;border-bottom:1px solid #2c2c3a;position:sticky;top:0">'
+    +'<div style="padding:7px 4px;text-align:center;font-size:11px;color:#7a7a9a;font-weight:700;border-right:1px solid #2c2c3a">#</div>'
+    +players.map(function(p){return '<div style="padding:7px 4px;text-align:center;font-size:11px;color:'+p.color+';font-weight:700;border-right:1px solid #2c2c3a">'+p.name.substring(0,5)+'</div>';}).join('')
+    +'<div style="padding:7px 4px;text-align:center;font-size:11px;color:#7a7a9a;font-weight:700">فائز</div>'
+    +'</div>';
+
+  var tableRows='';
+  for(var j=snaps.length-1;j>=0;j--){
+    var sn=snaps[j];
+    tableRows+='<div style="display:grid;grid-template-columns:'+thCols+';border-bottom:1px solid #2c2c3a">'
+      +'<div style="padding:7px 4px;text-align:center;font-size:11px;color:#7a7a9a;border-right:1px solid #2c2c3a">'+(j+1)+'</div>'
+      +players.map(function(p,i){return '<div style="padding:7px 4px;text-align:center;font-size:13px;color:'+(sn.r.w===i?'#3dba6e':'#7a7a9a')+';font-weight:'+(sn.r.w===i?700:400)+';border-right:1px solid #2c2c3a">'+sn.s[i]+'</div>';}).join('')
+      +'<div style="padding:7px 4px;text-align:center;font-size:11px;color:'+players[sn.r.w].color+';font-weight:700">'+players[sn.r.w].name.substring(0,5)+'</div>'
+      +'</div>';
+  }
+
+  var tableContent=rounds.length===0
+    ?'<div style="text-align:center;padding:18px;color:#7a7a9a;font-size:13px">لا توجد أدوار بعد</div>'
+    :tableHead+tableRows;
+
+  // Winner buttons
+  var btnColors=players.map(function(p,i){
+    var sel=selW===i;
+    var bg=sel?(i===0?'#2a2000':i===1?'#001228':'#2a0010'):'#1c1c26';
+    return '<button onclick="doSelW('+i+')" style="border:2px solid '+(sel?p.color:'#2c2c3a')+';border-radius:10px;background:'+bg+';color:'+(sel?p.color:'#7a7a9a')+';font-size:13px;font-weight:700;padding:10px 4px">'+p.name+'</button>';
+  }).join('');
+
+  var scoreInput=selW!==null
+    ?'<input type="number" inputmode="numeric" id="ptsinp" placeholder="0" min="0" value="" style="background:transparent;border:none;border-bottom:2px solid '+players[selW].color+';color:'+players[selW].color+';font-size:36px;font-weight:900;text-align:center;padding:6px 0;outline:none;width:100%">'
+    :'';
+
+  $('app').innerHTML=
+    '<div style="display:grid;grid-template-columns:'+cols+';gap:8px;max-width:480px;margin:0 auto 10px">'+scoreCards+'</div>'
+    +'<div style="text-align:center;font-size:12px;color:#7a7a9a;margin-bottom:12px">الهدف: <span style="color:#e84040;font-weight:700">'+LIMIT+' نقطة</span> | أدوار: '+rounds.length+'</div>'
+    +'<div style="background:#13131a;border:1px solid #2c2c3a;border-radius:12px;overflow:hidden;max-height:175px;overflow-y:auto;margin-bottom:12px;max-width:480px;margin-left:auto;margin-right:auto">'+tableContent+'</div>'
+    +'<div style="background:#13131a;border:1px solid #2c2c3a;border-radius:12px;padding:14px;margin-bottom:10px;max-width:480px;margin-left:auto;margin-right:auto">'
+    +'<div style="font-size:11px;color:#7a7a9a;font-weight:700;margin-bottom:12px;text-transform:uppercase;letter-spacing:1px">➕ سجّل دور جديد</div>'
+    +'<div style="display:grid;grid-template-columns:'+players.map(function(){return '1fr';}).join(' ')+';gap:8px;margin-bottom:12px">'+btnColors+'</div>'
+    +'<div style="background:#1c1c26;border:1px solid #2c2c3a;border-radius:10px;padding:12px;margin-bottom:12px;text-align:center">'
+    +'<div style="font-size:12px;color:#7a7a9a;margin-bottom:8px">'+(selW===null?'اختر الفائز أولاً':'نقاط <strong style="color:'+players[selW].color+'">'+players[selW].name+'</strong>')+'</div>'
+    +scoreInput
+    +'</div>'
+    +'<div style="display:flex;gap:8px">'
+    +'<button onclick="addRound()" style="flex:1;background:#3dba6e;color:#000;border-radius:10px;padding:13px;font-size:15px;font-weight:900">✅ سجّل</button>'
+    +'<button onclick="undoRound()" style="background:#1c1c26;border:1px solid #2c2c3a;color:#ede9ff;border-radius:10px;padding:13px 16px;font-size:14px">↩️</button>'
+    +'</div></div>'
+    +'<div style="display:flex;gap:8px;max-width:480px;margin:0 auto">'
+    +'<button onclick="doShare()" style="flex:1;background:#1c1c26;border:1px solid #2c2c3a;color:#ede9ff;border-radius:10px;padding:11px;font-size:14px">📤 شارك</button>'
+    +'<button onclick="renderHome()" style="background:transparent;border:1px solid #444;color:#7a7a9a;border-radius:10px;padding:11px 14px;font-size:13px">🔄 جديد</button>'
+    +'</div>';
+
+  if(wonData) showModal();
+}
+
+function doSelW(i){selW=i;renderGame();var inp=$('ptsinp');if(inp)inp.focus();}
+
+function addRound(){
+  if(selW===null){alert('اختر الفائز!');return;}
+  var inp=$('ptsinp');
+  var p=parseInt(inp?inp.value:0);
+  if(!p||p<=0){alert('أدخل النقاط!');return;}
+  rounds.push({w:selW,pts:p});
+  selW=null;
+  var t=getTotals();
+  var maxT=Math.max.apply(null,t);
+  if(maxT>=LIMIT){wonData={wi:t.indexOf(maxT),t:t};}
+  renderGame();
+}
+
+function undoRound(){if(rounds.length)rounds.pop();selW=null;wonData=null;renderGame();}
+
+function doShare(){
+  var t=getTotals();
+  var lines=players.map(function(p,i){return p.name+(p.sub?' ('+p.sub+')':'')+': '+t[i]+' نقطة';});
+  var txt='🀱 دومينو\n\n'+lines.join('\n')+'\n\nأدوار: '+rounds.length+' | الهدف: '+LIMIT+' نقطة';
+  if(navigator.share){navigator.share({title:'دومينو',text:txt});}
+  else{navigator.clipboard.writeText(txt).then(function(){alert('✅ تم النسخ!');});}
+}
+
+function showModal(){
+  if($('winmodal'))return;
+  var wi=wonData.wi,t=wonData.t,w=players[wi];
+  var others=players.map(function(p,i){return i!==wi?'<span style="color:#7a7a9a">'+p.name+'</span>: '+t[i]+'<br>':''}).join('');
+  var div=document.createElement('div');
+  div.id='winmodal';
+  div.style.cssText='position:fixed;inset:0;background:#000000bb;z-index:100;display:flex;align-items:center;justify-content:center';
+  div.innerHTML='<div style="background:#13131a;border:2px solid '+w.color+';border-radius:20px;padding:28px 20px;text-align:center;max-width:290px;width:90%">'
+    +'<div style="font-size:52px;margin-bottom:8px">🏆</div>'
+    +'<div style="font-size:22px;font-weight:900;color:'+w.color+';margin-bottom:4px">'+w.name+' فاز!</div>'
+    +(w.sub?'<div style="font-size:13px;color:#7a7a9a;margin-bottom:12px">'+w.sub+'</div>':'<div style="margin-bottom:12px"></div>')
+    +'<div style="background:#1c1c26;border-radius:8px;padding:10px;margin-bottom:16px;font-size:14px;line-height:2">'
+    +'<span style="color:'+w.color+'">'+w.name+'</span>: <strong>'+t[wi]+'</strong> 🏆<br>'+others
+    +'</div>'
+    +'<div style="display:flex;gap:8px;margin-bottom:8px">'
+    +'<button onclick="doShare()" style="flex:1;background:#1c1c26;border:1px solid #2c2c3a;color:#ede9ff;border-radius:10px;padding:11px;font-size:14px">📤 شارك</button>'
+    +'<button onclick="newGame()" style="flex:1;background:linear-gradient(135deg,#f5c842,#e0a800);color:#000;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:900">🔄 جديد</button>'
+    +'</div>'
+    +'<button onclick="closeModal()" style="width:100%;background:transparent;border:1px solid #333;color:#7a7a9a;border-radius:10px;padding:10px;font-size:13px">إغلاق</button>'
+    +'</div>';
+  document.body.appendChild(div);
+}
+
+function closeModal(){var m=$('winmodal');if(m)m.remove();}
+function newGame(){closeModal();rounds=[];selW=null;wonData=null;renderHome();}
+
+renderHome();
+</script>
+</body>
+</html>

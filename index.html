@@ -15,11 +15,26 @@ button{cursor:pointer;font-family:Arial,sans-serif;border:none}
 <div id="app"></div>
 <script>
 var LIMIT=151;
-var mode=null; // 'teams' or 'solo'
+var mode=null;
 var players=[];
 var rounds=[];
 var selW=null;
 var wonData=null;
+
+function saveState(){
+  localStorage.setItem('dmn',JSON.stringify({mode:mode,players:players,rounds:rounds}));
+}
+function loadState(){
+  try{
+    var s=localStorage.getItem('dmn');
+    if(!s)return false;
+    var d=JSON.parse(s);
+    if(!d.mode||!d.players||!d.players.length)return false;
+    mode=d.mode;players=d.players;rounds=d.rounds||[];
+    return true;
+  }catch(e){return false;}
+}
+function clearState(){localStorage.removeItem('dmn');}
 
 function $(id){return document.getElementById(id);}
 
@@ -122,6 +137,7 @@ function startGame(){
     }
   }
   rounds=[];selW=null;wonData=null;
+  saveState();
   renderGame();
 }
 
@@ -220,13 +236,14 @@ function addRound(){
   if(!p||p<=0){alert('أدخل النقاط!');return;}
   rounds.push({w:selW,pts:p});
   selW=null;
+  saveState();
   var t=getTotals();
   var maxT=Math.max.apply(null,t);
   if(maxT>=LIMIT){wonData={wi:t.indexOf(maxT),t:t};}
   renderGame();
 }
 
-function undoRound(){if(rounds.length)rounds.pop();selW=null;wonData=null;renderGame();}
+function undoRound(){if(rounds.length)rounds.pop();selW=null;wonData=null;saveState();renderGame();}
 
 function doShare(){
   var t=getTotals();
@@ -260,9 +277,10 @@ function showModal(){
 }
 
 function closeModal(){var m=$('winmodal');if(m)m.remove();}
-function newGame(){closeModal();rounds=[];selW=null;wonData=null;renderHome();}
+function newGame(){closeModal();rounds=[];selW=null;wonData=null;clearState();renderHome();}
 
 renderHome();
+if(loadState()){selW=null;wonData=null;renderGame();}
 </script>
 </body>
 </html>
